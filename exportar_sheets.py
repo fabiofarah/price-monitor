@@ -140,6 +140,14 @@ def _formatar_preco(preco: float | None) -> str:
     return round(preco, 2)
 
 
+def _garantir_grade(ws, linhas: int, colunas: int):
+    """Aumenta a grade da aba se ela tiver menos linhas/colunas que o necessário."""
+    if ws.col_count < colunas:
+        ws.add_cols(colunas - ws.col_count)
+    if ws.row_count < linhas:
+        ws.add_rows(linhas - ws.row_count)
+
+
 def exportar():
     hoje = date.today().strftime("%d/%m")
 
@@ -185,6 +193,7 @@ def exportar():
                     linha.append(_formatar_preco(preco))
             linhas.append(linha)
 
+        _garantir_grade(ws, len(linhas), len(cabecalho))
         ws.update(range_name="A1", values=linhas)
         print(f"Planilha criada com {len(produtos)} produtos e {len(datas)} semanas.")
         return
@@ -203,6 +212,9 @@ def exportar():
     for i, linha in enumerate(dados_existentes[1:], start=2):  # start=2 = linha 2 no Sheets
         if linha and linha[0]:
             sku_para_linha[str(linha[0]).split(".")[0]] = i  # remove ".0" do pandas
+
+    # Garante que a aba tem colunas suficientes para as 3 novas
+    _garantir_grade(ws, len(dados_existentes), proxima_col + len(LOJAS))
 
     # Cabeçalhos das 3 novas colunas
     col_letra_inicio = gspread.utils.rowcol_to_a1(1, proxima_col + 1)
